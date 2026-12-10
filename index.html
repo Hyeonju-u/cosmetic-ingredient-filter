@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>화장품 전성분 1초 필터</title>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--text:#191f28;--muted:#6b7684;--border:#e5e8eb;--primary:#3182f6;--primary-soft:#e8f3ff;--bad:#d92d3c;--bad-soft:#ffebee;--warn:#b45309;--warn-soft:#fff8e1;--good:#087f5b;--good-soft:#e6fcf5}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  .container{max-width:820px;margin:0 auto;padding:24px 16px 60px}
+  h1{font-size:22px;margin:0 0 6px}
+  h1 .verdict{vertical-align:middle}
+  h2{font-size:15px;margin:0 0 10px}
+  h3{font-size:13px;margin:14px 0 8px}
+  .sub,.hint{color:var(--muted);font-size:13px;margin:0}
+  .hint{font-size:12px;margin-top:10px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-top:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips .hint{width:100%}
+  .chip{border:1px solid var(--border);background:#fff;color:var(--text);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .chip[aria-pressed="true"]{background:var(--primary-soft);border-color:var(--primary);color:var(--primary)}
+  input,textarea{width:100%;border:1px solid var(--border);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;outline:none}
+  input:focus,textarea:focus{border-color:var(--primary)}
+  textarea{min-height:130px;resize:vertical;margin-top:8px}
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .row input{flex:1;min-width:180px}
+  .btn{border:0;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;background:#f2f4f6;color:#4e5968}
+  .btn.primary{background:var(--primary);color:#fff;flex:1}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+  .box{border:1px solid var(--border);border-radius:12px;padding:12px;min-width:0}
+  .name{font-weight:700}
+  .verdict{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#f2f4f6;color:#4e5968}
+  .good{background:var(--good-soft);color:var(--good)}
+  .mid{background:var(--warn-soft);color:var(--warn)}
+  .bad{background:var(--bad-soft);color:var(--bad)}
+  .danger{background:var(--bad);color:#fff}
+  .line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:14px;font-weight:700}
+  ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:#4e5968}
+  li.plus::marker{content:"＋ ";color:var(--good)}
+  li.minus::marker{content:"－ ";color:var(--bad)}
+  .facts{margin-top:10px;padding:10px;border-radius:10px;background:#f7f8fa;font-size:13px}
+  .compare{border-top:1px solid var(--border);padding:10px 0;font-size:14px}
+  .ings{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .ing{font-size:12px;padding:4px 9px;border-radius:8px;background:#f2f4f6}
+  details summary{cursor:pointer;font-size:13px;margin-top:12px;color:var(--muted)}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>화장품 전성분 1초 필터 <span class="verdict mid">베타</span></h1>
+  <p class="sub">전성분을 붙여넣으면 내 피부에 맞는지 알려주고, 두 제품을 비교해줘요.</p>
+  <p class="sub">시험 중인 참고용 서비스예요. 결과만 믿고 화장품을 고르지는 마세요.</p>
+
+  <section class="card">
+    <h2>1. 내 피부 타입</h2>
+    <div class="chips" id="types"></div>
+    <h3>피부 고민</h3>
+    <div class="chips" id="concerns"></div>
+    <div class="row">
+      <input id="concernText" placeholder="직접 적기: 예) 좁쌀이 나고 속당김이 있어요" aria-label="피부 고민 직접 적기">
+      <button class="btn" id="concernBtn">고민 반영</button>
+    </div>
+    <p class="hint" id="concernMsg"></p>
+  </section>
+
+  <section class="card">
+    <h2>2. 전성분 붙여넣기</h2>
+    <p class="sub">한 제품만 넣어도 되고, 두 제품을 넣으면 비교해요.</p>
+    <div class="two" style="margin-top:12px">
+      <div>
+        <input id="nameA" placeholder="왼쪽 제품 이름" aria-label="왼쪽 제품 이름">
+        <textarea id="textA" placeholder="정제수, 글리세린, ..." aria-label="왼쪽 제품 전성분"></textarea>
+        <div class="chips hidden" id="shadeA"></div>
+      </div>
+      <div>
+        <input id="nameB" placeholder="오른쪽 제품 이름 (선택)" aria-label="오른쪽 제품 이름">
+        <textarea id="textB" placeholder="비교할 제품 전성분 (선택)" aria-label="오른쪽 제품 전성분"></textarea>
+        <div class="chips hidden" id="shadeB"></div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="sampleBtn">예시 넣기</button>
+      <button class="btn" id="clearBtn">지우기</button>
+      <button class="btn primary" id="analyzeBtn">성분 확인하기</button>
+    </div>
+    <p class="hint" id="inputMsg" role="status"></p>
+  </section>
+
+  <div id="results" class="hidden" aria-live="polite">
+    <section class="card hidden" id="compareCard"><h2>어느 쪽이 나을까?</h2><div id="compare"></div><p class="hint">전성분표에는 함량이 없어서 실제 피부 반응과는 다를 수 있어요.</p></section>
+    <section class="card"><h2>제품별 결과</h2><div class="two" id="products"></div>
+      <p class="hint">성분 이름과 순서만 보고 판단한 참고용 결과예요. '식약처 고시' 내용과 '토끼 귀 시험' 등급은 원문과 대조했고(2026-12-10 확인), 나머지는 일반 정보예요. 점수 크기는 이 앱이 정한 값이에요. 실제 함량, 제형, 개인차는 알 수 없고 의학적 진단이 아니에요. 모르는 성분과, 이름만 알고 평가하지 않은 성분은 점수에 넣지 않아요. 점수에 없다고 안전하다는 뜻은 아니에요. 처음 쓰는 제품은 좁은 부위에 먼저 테스트하세요.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+// 기준(key): acne 여드름, pore 모공, wrinkle 주름, dry 건조, sensitive 민감, oily 유분
+const LABELS = { acne:"여드름", pore:"모공", wrinkle:"주름", dry:"건조", sensitive:"민감성", oily:"유분·번들거림" };
+const TYPES = { 지성:{oily:1}, 건성:{dry:1}, 복합성:{oily:0.5,dry:0.5}, 여드름성:{acne:1}, 민감성:{sensitive:1} };
+const CONCERNS = { acne:"여드름", pore:"모공", wrinkle:"주름", dry:"건조", sensitive:"민감성" };
+const KEYWORDS = {
+  acne:["여드름","트러블","뾰루지","좁쌀","화농"],
+  pore:["모공","블랙헤드","화이트헤드","피지"],
+  wrinkle:["주름","탄력","노화","처짐"],
+  dry:["건조","당김","당겨","각질","푸석"],
+  sensitive:["민감","예민","홍조","따가","자극","붉","가려"]
+};
+
+// names: 이름이 정확히 같아야 매칭, has: 이름에 포함되면 매칭
+// good / bad 숫자: 영향 크기 (3 크다, 2 보통, 1 약함)
+const DB = [
+  {names:["이소프로필미리스테이트","아이소프로필미리스테이트","isopropylmyristate","이소프로필팔미테이트","아이소프로필팔미테이트","isopropylpalmitate","미리스틸미리스테이트","myristylmyristate"], bad:{acne:2,pore:2,oily:2}, why:"토끼 귀 시험(1989)에서 모공 막힘 4~5점(5점 만점). 실제 화장품에서는 다를 수 있음"},
+  {names:["에칠헥실팔미테이트","에틸헥실팔미테이트","ethylhexylpalmitate"], bad:{acne:2,pore:2,oily:2}, why:"토끼 귀 시험(1989)에서 모공 막힘 4점(5점 만점). 실제 화장품에서는 다를 수 있음"},
+  {names:["코코넛오일","야자오일","코코넛야자오일","야자유","cocosnuciferaoil","cocosnucifera(coconut)oil","코코아버터","카카오씨버터","theobromacacaoseedbutter"], good:{dry:1}, bad:{acne:2,pore:2,oily:2}, why:"토끼 귀 시험(1989)에서 모공 막힘 4점(코코넛·코코아 버터 기준). 실제 화장품에서는 다를 수 있음"},
+  {names:["라우릭애씨드","lauricacid"], bad:{acne:2,pore:2}, why:"토끼 귀 시험(1989)에서 모공 막힘 4점. 실제 화장품에서는 다를 수 있음"},
+  {names:["미리스틱애씨드","myristicacid"], bad:{acne:1,pore:1}, why:"토끼 귀 시험(1989)에서 모공 막힘 3점. 실제 화장품에서는 다를 수 있음"},
+  {names:["토코페롤","tocopherol"], bad:{acne:1,pore:1}, why:"토끼 귀 시험(1989)에서 모공 막힘 0~3점(원료에 따라 다름). 실제 화장품에서는 다를 수 있음"},
+  {names:["스테아릭애씨드","stearicacid","팔미틱애씨드","palmiticacid"], bad:{acne:1,pore:1}, why:"토끼 귀 시험(1989)에서 모공 막힘 2~3점(경계 수준). 실제 화장품에서는 다를 수 있음"},
+  {names:["올리브오일","올리브열매오일","oleaeuropaeafruitoil"], good:{dry:2}, bad:{acne:1,pore:1,oily:1}, why:"보습 오일. 토끼 귀 시험(1989)에서 모공 막힘 1~2점(정제도에 따라 다름)"},
+  {names:["시어버터","butyrospermumparkiibutter","sheabutter","라놀린","lanolin"], good:{dry:2}, bad:{oily:1}, why:"보습은 되지만 번들거릴 수 있음 (일반 정보)"},
+  {names:["미네랄오일","mineraloil","페트롤라툼","petrolatum"], good:{dry:2}, bad:{oily:2}, why:"수분 증발을 막지만 번들거릴 수 있음"},
+  {names:["에탄올","변성알코올","알코올","ethanol","alcohol","alcoholdenat","alcoholdenat."], bad:{sensitive:1,dry:1}, why:"연구에서 자극은 적었지만 피부 수분이 줄었음"},
+  {names:["향료","프래그런스","fragrance","parfum"], bad:{sensitive:3}, why:"향료는 알레르기성 접촉피부염의 알려진 원인"},
+  {names:["아밀신남알","amylcinnamal","신나밀알코올","cinnamylalcohol","시트랄","citral","유제놀","eugenol","하이드록시시트로넬알","hydroxycitronellal","아이소유제놀","이소유제놀","isoeugenol","아밀신나밀알코올","amylcinnamylalcohol","벤질살리실레이트","benzylsalicylate","신남알","cinnamal","쿠마린","coumarin","제라니올","geraniol","아니스알코올","anisealcohol","anisylalcohol","벤질신나메이트","benzylcinnamate","파네솔","farnesol","부틸페닐메틸프로피오날","butylphenylmethylpropional","리날룰","linalool","벤질벤조에이트","benzylbenzoate","시트로넬올","citronellol","헥실신남알","hexylcinnamal","리모넨","limonene","메틸2-옥티노에이트","methyl2-octynoate","알파-아이소메틸아이오논","알파-이소메틸이오논","alpha-isomethylionone","참나무이끼추출물","everniaprunastriextract","나무이끼추출물","everniafurfuraceaextract"], bad:{sensitive:1}, why:"식약처 고시: 표시해야 하는 향료 알레르기 유발성분"},
+  {names:["벤질알코올","benzylalcohol"], bad:{sensitive:1}, why:"식약처 고시: 알레르기 유발성분 25종 중 하나 (보존 목적으로도 쓰임)"},
+  {names:["멘톨","menthol","캠퍼","camphor"], has:["페퍼민트"], bad:{sensitive:2}, why:"시원하지만 자극적일 수 있음 (근거 미확인)"},
+  {has:["라벤더오일","티트리잎오일","티트리오일","유칼립투스"], bad:{sensitive:1}, why:"에센셜 오일 자극 주의"},
+  {names:["페녹시에탄올","phenoxyethanol"], bad:{sensitive:1}, why:"예민하면 따가울 수 있는 보존제"},
+  {names:["살리실릭애씨드","salicylicacid"], good:{acne:3,pore:3,oily:2}, bad:{sensitive:1,dry:1}, why:"식약처 고시: 씻어내는 제품에 0.5%면 여드름성 피부 완화 원료. 모공·피지 효과는 일반 정보"},
+  {names:["아젤라익애씨드","azelaicacid"], good:{acne:2,pore:1}, why:"트러블 관리에 쓰이는 성분"},
+  {names:["징크피씨에이","zincpca"], good:{acne:1,pore:2,oily:2}, why:"피지 관리"},
+  {names:["카올린","kaolin","벤토나이트","bentonite"], good:{pore:2,oily:2}, bad:{dry:1}, why:"피지 흡착 (건조할 수 있음)"},
+  {names:["나이아신아마이드","niacinamide"], good:{acne:1,pore:2,oily:2}, why:"식약처 고시: 미백 원료(2~5%). 피지·모공 효과는 일반 정보"},
+  {names:["레티놀","retinol"], good:{wrinkle:3,pore:1}, bad:{sensitive:2,dry:1}, why:"식약처 고시: 주름개선 원료(2,500IU/g). 레티노이드는 자극·건조가 알려짐"},
+  {names:["레티닐팔미테이트","retinylpalmitate"], good:{wrinkle:2}, bad:{sensitive:1}, why:"식약처 고시: 주름개선 원료(10,000IU/g)"},
+  {names:["아데노신","adenosine"], good:{wrinkle:2}, why:"식약처 고시: 주름개선 원료(0.04%)"},
+  {names:["폴리에톡실레이티드레틴아마이드","polyethoxylatedretinamide"], good:{wrinkle:2}, bad:{sensitive:1,dry:1}, why:"식약처 고시: 주름개선 원료(0.05~0.2%)"},
+  {names:["레티날","retinal"], good:{wrinkle:2}, bad:{sensitive:2,dry:1}, why:"주름 관리에 쓰이지만 고시 원료는 아님"},
+  {has:["펩타이드","peptide"], good:{wrinkle:1}, why:"탄력 관리에 쓰이지만 주름개선 고시 원료는 아님"},
+  {names:["아스코빅애씨드","ascorbicacid"], good:{wrinkle:1}, bad:{sensitive:1}, why:"항산화 비타민C (따가울 수 있음), 주름개선 고시 원료는 아님"},
+  {names:["글리세린","glycerin","부틸렌글라이콜","butyleneglycol","베타인","betaine"], good:{dry:1}, why:"수분을 붙잡는 보습제"},
+  {has:["히알루론","하이알루로","hyaluron"], good:{dry:2}, why:"수분 공급"},
+  {has:["세라마이드","ceramide"], good:{dry:3,sensitive:2}, why:"피부 장벽 보강"},
+  {names:["스쿠알란","squalane"], good:{dry:2}, why:"가벼운 유분 보습"},
+  {names:["판테놀","panthenol"], good:{dry:2,sensitive:2}, why:"진정·보습"},
+  {names:["알란토인","allantoin","마데카소사이드","madecassoside","베타-글루칸","베타글루칸","beta-glucan"], has:["병풀","centella"], good:{sensitive:2}, why:"진정 성분"}
+];
+
+const $ = id => document.getElementById(id);
+const norm = s => s.toLowerCase().replace(/\s+/g,"");
+// 괄호 안의 함량·영문 표기는 떼고 비교
+const clean = s => norm(s.replace(/\([^)]*\)|\[[^\]]*\]/g,""));
+
+// 이름은 알지만 위 기준으로 평가하지 않은 성분 (점수에 넣지 않음. 안전하다는 뜻은 아님)
+const KNOWN = [
+  // 용제·보습
+  "정제수","1,2-헥산다이올","아이소펜틸다이올","다이프로필렌글라이콜","프로판다이올","에리스리톨","폴리글루타믹애씨드","글리세릴카프릴레이트","카프릴릴글라이콜","에틸헥실글리세린",
+  // 오일·에스터·왁스·실리콘
+  "세틸에틸헥사노에이트","글리세릴스테아레이트","스테아릴알코올","헥실라우레이트","부틸옥틸살리실레이트","아이소도데케인","하이드로제네이티드폴리데센","다이부틸아디페이트","오조케라이트","카나우바왁스","비즈왁스","카프릴릭/카프릭글리세라이즈","카프릴릭/카프릭트라이글리세라이드","C12-15알킬벤조에이트","비스-다이글리세릴폴리아실아디페이트-2","다이아이소스테아릴말레이트","다이페닐실록시페닐트라이메티콘","페닐트라이메티콘","다이메티콘/비닐다이메티콘크로스폴리머",
+  // 유화·점증·안정
+  "C12-14알케스-12","스타이렌/아크릴레이트코폴리머","폴리글리세릴-2스테아레이트","아크릴레이트/C10-30알킬아크릴레이트크로스폴리머","카보머","폴리글리세릴-3폴리리시놀리에이트","폴리글리세릴-3리시놀리에이트","폴리글리세릴-4아이소스테아레이트","다이스테아다이모늄헥토라이트","솔비탄세스퀴올리에이트","하이드로제네이티드레시틴","세틸피이지/피피지-10/1다이메티콘","폴리하이드록시스테아릭애씨드","트라이에톡시카프릴릴실레인",
+  // 자외선 차단·색소·분말
+  "에칠헥실메톡시신나메이트","에칠헥실살리실레이트","옥토크릴렌","티타늄디옥사이드","징크옥사이드","마이카","알루미늄하이드록사이드","적색산화철","황색산화철","흑색산화철",
+  // 실리콘 (시험에서 모공 막힘 0~1점)
+  "디메치콘","다이메티콘","dimethicone","사이클로펜타실록세인","사이클로펜타실록산","cyclopentasiloxane",
+  // 선크림에 흔한 실리콘·오일·유화제
+  "사이클로헥사실록세인","카프릴릴메티콘","다이실록세인","메틸트라이메티콘","폴리메틸실세스퀴옥세인","메틸메타크릴레이트크로스폴리머","프로필헵틸카프릴레이트","코코-카프릴레이트/카프레이트","폴리글리세릴-3폴리다이메틸실록시에틸다이메티콘","라우릴폴리글리세릴-3폴리다이메틸실록시에틸다이메티콘","폴리글리세릴-2다이폴리하이드록시스테아레이트",
+  // 추출물·그 밖의 원료
+  "타라열매추출물","프랑스해안송껍질추출물","코토니추출물","7-데하이드로콜레스테롤","약모밀추출물","엑토인","밀몽화꽃추출물","락토바실러스발효물","하이드록시신나믹애씨드","루틴",
+  // 기타
+  "토코페릴아세테이트",
+  "다이소듐이디티에이","트라이소듐에틸렌다이아민다이석시네이트","마그네슘설페이트","소듐클로라이드","알지닌","펜타에리스리틸테트라-다이-t-부틸하이드록시하이드로신나메이트","글루타티온","하이드롤라이즈드콜라겐","하이드롤라이즈드엘라스틴","소듐디엔에이","산양삼추출물","비타민나무수"
+];
+// 에칠/에틸, 메칠/메틸, 다이/디, 아이소/이소 표기 차이는 같은 이름으로 봄
+const spell = s => clean(s).replace(/에칠/g,"에틸").replace(/메칠/g,"메틸").replace(/다이/g,"디").replace(/아이소/g,"이소");
+const KNOWN_SET = new Set(KNOWN.map(spell));
+const known = item => !!lookup(item) || KNOWN_SET.has(spell(item));
+
+// 쉼표로 나눈 목록이면 줄바꿈은 줄이 넘어간 것이므로 이어 붙임. 쉼표가 없으면 한 줄에 한 성분
+function splitItems(body){
+  // 끝에 붙는 [+/- 색소, ...] 묶음은 앞 성분과 붙지 않게 따로 나눔
+  // 설명 문장("…채워줍니다.")과 제품명 줄("…50ml(본품+구성품)")은 성분이 아니므로 지움
+  let t = body.split("\n").map(line => {
+    line = line.replace(/^(.*?(?:니다|세요|어요|해요|에요|예요|아요)[.!~]+)/, m => (m.match(/,/g)||[]).length < 3 ? "" : m);
+    return !/[,，]/.test(line) && /\d\s*(ml|㎖)|본품|구성품|기획세트/i.test(line) ? "" : line;
+  }).join("\n").replace(/[\[【]\s*\+\s*\/\s*-\s*[:：]?([^\]】]*)[\]】]/g, ",$1,");
+  if ((t.match(/(?<!\d)[,，]|[,，](?!\d)/g)||[]).length >= 2) {
+    t = t.split("\n").map(s => s.trim()).filter(Boolean).reduce((a,line) =>
+      // 쉼표로 끝난 줄이나 영문 단어 사이는 띄어서, 그 밖에는 붙여서 연결
+      a + (/[,，]$/.test(a) || (/[a-z]$/i.test(a) && /^[a-z]/i.test(line)) ? " " : "") + line, "");
+  }
+  // 숫자 사이 쉼표(1,2-헥산다이올, 1,000ppm)는 나누지 않음
+  return t.split(/(?<!\d)[,，]|[,，](?!\d)|[\n|、]/).map(s => s.trim().replace(/\.$/,""))
+    // 제품명이 같은 줄에 붙은 "… 50ml(본품) 정제수"는 정제수만 남김
+    .map(s => s.replace(/^.*(?:[\s).]|ml)(?=정제수$)/i,"")).filter(Boolean);
+}
+
+// 색상별 제목: 줄 맨 앞의 [..] 또는 숫자로 시작하는 [01 라이트]
+const HEAD = /(?:^|\n)[ \t]*[\[【]([^\]】\n]{1,30})[\]】][ \t]*[:：]?|[\[【]([ \t]*#?\d{1,3}[^\]】\n]{0,20})[\]】][ \t]*[:：]?/g;
+
+// 붙여넣은 글 → [{label, items}]. 색상이 하나면 label 없는 목록 하나
+function parse(text){
+  const t = text.replace(/\r\n?/g,"\n")
+    .replace(/[\[【]\s*전\s*성\s*분\s*[\]】]/g,"")
+    .replace(/^[ \t]*전\s*성\s*분[ \t]*[:：]?/gm,"");
+  const marks = [...t.matchAll(HEAD)].filter(m => !/^\s*\+/.test(m[1]||m[2]));
+  const parts = [{label:"", body:t.slice(0, marks[0]?.index ?? t.length)}]
+    .concat(marks.map((m,i) => ({label:(m[1]||m[2]).trim(), body:t.slice(m.index+m[0].length, marks[i+1]?.index ?? t.length)})));
+  const lists = parts.map(p => ({label:p.label, items:splitItems(p.body)})).filter(p => p.items.length);
+  const shades = lists.filter(p => p.label && p.items.length >= 3);
+  if (shades.length >= 2) {
+    return lists.reduce((out,p) => {
+      if (p.items.length >= 3) out.push({label:p.label || "앞부분 목록", items:p.items});
+      else if (out.length) out[out.length-1].items.push(...p.items);
+      return out;
+    }, []);
+  }
+  const items = lists.flatMap(p => p.items);
+  return items.length ? [{label:"", items}] : [];
+}
+
+function lookup(item){
+  const full = norm(item), base = clean(item);
+  return DB.find(r => (r.names||[]).some(n => n===base || n===full)
+                   || (r.has||[]).some(n => full.includes(n)));
+}
+
+function load(key){
+  try { const v = JSON.parse(localStorage.getItem(key)); return new Set(Array.isArray(v)?v:[]); }
+  catch { return new Set(); }
+}
+const picked = { types: load("skin_types"), concerns: load("skin_concerns") };
+
+// 선택한 타입 + 고민 → { 기준: 비중 }
+function criteria(){
+  const out = {};
+  picked.types.forEach(t => Object.entries(TYPES[t]||{}).forEach(([k,w]) => out[k]=Math.max(out[k]||0,w)));
+  picked.concerns.forEach(k => { if (CONCERNS[k]) out[k]=1; });
+  return out;
+}
+
+// 앞 순서일수록 함량이 높으므로 가중치를 크게
+const posWeight = i => i<5 ? 1 : i<12 ? 0.7 : 0.4;
+
+function judge(items, key, weight){
+  const plus=[], minus=[];
+  items.forEach((item,i) => {
+    const r = lookup(item); if (!r) return;
+    const base = {item, pos:i+1, why:r.why};
+    if (r.good?.[key]) plus.push({...base, s:r.good[key]*posWeight(i)*weight});
+    if (r.bad?.[key]) minus.push({...base, s:r.bad[key]*posWeight(i)*weight, level:r.bad[key]});
+  });
+  const sum = a => a.reduce((t,x)=>t+x.s,0);
+  const good=sum(plus), bad=sum(minus), score=good-bad*1.3;
+  const strong = minus.filter(x=>x.level===3).length;
+  let verdict, cls;
+  if (!plus.length && !minus.length) [verdict,cls]=["아는 주의 성분 없음",""];
+  else if (strong>=2 || bad>=5) [verdict,cls]=["주의 성분 많음","danger"];
+  else if (strong || score<=-1.5) [verdict,cls]=["안 맞을 수 있어요","bad"];
+  else if (score>=1.5) [verdict,cls]=["잘 맞는 편","good"];
+  else [verdict,cls]=["애매해요","mid"];
+  return {plus, minus, score, verdict, cls};
+}
+
+function el(tag, text, cls){
+  const e = document.createElement(tag);
+  if (text!=null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+// 식약처 고시 별표 4(제2025-88호, 2025.12.16 시행)에 이름이 있는 기능성 원료. 함량 기준을 넘는지는 전성분표로 알 수 없음
+const FUNCTIONAL = {
+  "자외선 차단":["드로메트리졸","디갈로일트리올리에이트","4-메칠벤질리덴캠퍼","멘틸안트라닐레이트","벤조페논-3","벤조페논-4","벤조페논-8","부틸메톡시디벤조일메탄","시녹세이트","에칠헥실트리아존","옥토크릴렌","에칠헥실디메칠파바","에칠헥실메톡시신나메이트","에칠헥실살리실레이트","페닐벤즈이미다졸설포닉애씨드","호모살레이트","징크옥사이드","티타늄디옥사이드","이소아밀p-메톡시신나메이트","비스-에칠헥실옥시페놀메톡시페닐트리아진","디소듐페닐디벤즈이미다졸테트라설포네이트","드로메트리졸트리실록산","디에칠헥실부타미도트리아존","폴리실리콘-15","메칠렌비스-벤조트리아졸릴테트라메칠부틸페놀","테레프탈릴리덴디캠퍼설포닉애씨드","디에칠아미노하이드록시벤조일헥실벤조에이트"],
+  "미백":["나이아신아마이드","niacinamide","닥나무추출물","알부틴","arbutin","에칠아스코빌에텔","에틸아스코빌에터","3-o-에틸아스코빅애씨드","에틸아스코빅애씨드","유용성감초추출물","아스코빌글루코사이드","ascorbylglucoside","마그네슘아스코빌포스페이트","알파-비사보롤","알파비사보롤","아스코빌테트라이소팔미테이트"],
+  "주름개선":["레티놀","retinol","레티닐팔미테이트","retinylpalmitate","아데노신","adenosine","폴리에톡실레이티드레틴아마이드"],
+  "여드름성 피부 완화(씻어내는 제품)":["살리실릭애씨드","salicylicacid"]
+};
+const isAllergen = item => (lookup(item)?.why || "").includes("알레르기 유발성분");
+
+function facts(items){
+  const box = el("div", null, "facts");
+  const allergens = items.filter(isAllergen);
+  box.append(el("div", "확인된 사실", "name"),
+    el("div", allergens.length ? `알레르기 유발성분 ${allergens.length}개: ${allergens.join(", ")}` : "알레르기 유발성분 25종 중 찾은 것 없음"));
+  const found = Object.entries(FUNCTIONAL).map(([label,names]) => {
+    const set = new Set(names.map(spell));
+    const hit = items.filter(item => set.has(spell(item)));
+    return hit.length ? el("div", `${label} 고시 원료: ${hit.join(", ")}`) : null;
+  }).filter(Boolean);
+  box.append(...(found.length ? found : [el("div", "고시 목록의 기능성 원료 중 찾은 것 없음")]));
+  return box;
+}
+
+// 비교 판정의 근거: 한쪽 제품에서 걸린 성분 목록
+function evidence(side, p, other, k){
+  const r = p.result[k], box = el("div", null, "box");
+  const theirs = new Set(other.items.map(spell));
+  box.append(el("div", `${side} · ${p.name}`, "name"));
+  [["주의 성분","minus",r.minus],["도움 성분","plus",r.plus]].forEach(([title,c,list]) => {
+    box.append(el("div", `${title} ${list.length}개`, "sub"));
+    const ul = el("ul");
+    list.forEach(h => ul.append(el("li", `${h.item} (${h.pos}번째${theirs.has(spell(h.item)) ? "" : ", 이쪽에만"}): ${h.why}`, c)));
+    box.append(ul);
+  });
+  box.append(el("div", `평가 안 한 성분 ${p.items.filter(item => !lookup(item)).length}개`, "sub"));
+  return box;
+}
+
+function productBox(p, keys){
+  const box = el("div", null, "box");
+  const unknown = p.items.filter(item => !known(item));
+  const unrated = p.items.filter(item => !lookup(item)).length;
+  const used = p.items.filter(item => { const x = lookup(item); return x && keys.some(k => x.good?.[k] || x.bad?.[k]); }).length;
+  box.append(el("div", p.name, "name"),
+    el("div", `전체 ${p.items.length}개 중 ${p.items.length-unknown.length}개 알아봄`, "sub"),
+    el("div", `내 기준 판정에 쓴 성분 ${used}개`, "sub"));
+  box.append(facts(p.items));
+  keys.forEach(k => {
+    const r = p.result[k];
+    const line = el("div", null, "line");
+    line.append(el("span", LABELS[k]), el("span", !r.plus.length && !r.minus.length && unrated ? `${r.verdict} (평가 안 한 성분 ${unrated}개)` : r.verdict, "verdict "+r.cls));
+    box.append(line);
+    const ul = el("ul");
+    [["minus",r.minus],["plus",r.plus]].forEach(([c,list]) =>
+      list.forEach(h => ul.append(el("li", `${h.item} (${h.pos}번째): ${h.why}`, c))));
+    box.append(ul);
+  });
+  const d = el("details"), ings = el("div", null, "ings");
+  p.items.forEach((item,i) => ings.append(el("span", `${i+1}. ${item}`, "ing")));
+  d.append(el("summary","전체 전성분 순서 보기"), ings);
+  box.append(d);
+  if (unknown.length) {
+    const u = el("details"), list = el("div", null, "ings");
+    unknown.forEach(item => list.append(el("span", item, "ing")));
+    u.append(el("summary", `모르는 성분 ${unknown.length}개 보기`), list);
+    box.append(u);
+  }
+  return box;
+}
+
+function compareRow(a, b, k){
+  const x=a.result[k], y=b.result[k], diff=y.score-x.score;
+  const row = el("div", null, "compare");
+  let head;
+  if (!x.plus.length && !x.minus.length && !y.plus.length && !y.minus.length) head="아는 성분 중에는 걸리는 게 없어 비교할 수 없어요";
+  else if (Math.abs(diff)<0.7) head="비슷해요";
+  else head = diff>0 ? `성분표 기준으론 오른쪽(${b.name})이 더 나아 보여요` : `성분표 기준으론 왼쪽(${a.name})이 더 나아 보여요`;
+  const why = el("details"), two = el("div", null, "two");
+  why.open = true;
+  two.append(evidence("왼쪽", a, b, k), evidence("오른쪽", b, a, k));
+  why.append(el("summary", "판단 근거"), two);
+  row.append(el("div", `${LABELS[k]}: ${head}`, "name"), why);
+  return row;
+}
+
+function analyze(){
+  const crit = criteria(), keys = Object.keys(crit);
+  const products = [["A","왼쪽 제품"],["B","오른쪽 제품"]].map(([id,fallback]) => {
+    const lists = parse($("text"+id).value), list = lists[shade[id]] || lists[0];
+    const name = $("name"+id).value.trim() || fallback;
+    return {id, name: list?.label ? `${name} · ${list.label}` : name, items: list?.items || []};
+  }).filter(p => p.items.length);
+
+  let msg = "";
+  if (!keys.length) msg = "피부 타입이나 고민을 하나 이상 골라주세요.";
+  else if (!products.length) msg = "전성분을 붙여넣어 주세요.";
+  $("inputMsg").textContent = msg;
+  $("results").classList.toggle("hidden", !!msg);
+  if (msg) return;
+
+  products.forEach(p => p.result = Object.fromEntries(keys.map(k => [k, judge(p.items,k,crit[k])])));
+  $("products").replaceChildren(...products.map(p => productBox(p,keys)));
+  $("compareCard").classList.toggle("hidden", products.length<2);
+  if (products.length===2) $("compare").replaceChildren(...keys.map(k => compareRow(products[0],products[1],k)));
+}
+
+const refresh = () => { if (!$("results").classList.contains("hidden")) analyze(); };
+
+// 색상별 목록이 여러 개면 고르는 버튼을 보여줌
+const shade = {A:0, B:0};
+function renderShades(id){
+  const lists = parse($("text"+id).value), box = $("shade"+id);
+  box.classList.toggle("hidden", lists.length < 2);
+  if (lists.length < 2) return box.replaceChildren();
+  box.replaceChildren(el("p","색상이 여러 개예요. 쓰는 색상을 골라주세요.","hint"), ...lists.map((list,i) => {
+    const b = el("button", list.label, "chip");
+    b.type = "button";
+    b.setAttribute("aria-pressed", i === shade[id]);
+    b.onclick = () => { shade[id] = i; renderShades(id); refresh(); };
+    return b;
+  }));
+}
+const resetShades = () => ["A","B"].forEach(id => { shade[id] = 0; renderShades(id); });
+["A","B"].forEach(id => $("text"+id).addEventListener("input", () => { shade[id] = 0; renderShades(id); }));
+
+function save(){
+  try {
+    localStorage.setItem("skin_types", JSON.stringify([...picked.types]));
+    localStorage.setItem("skin_concerns", JSON.stringify([...picked.concerns]));
+  } catch {}
+}
+
+function renderChips(){
+  [["types", Object.keys(TYPES).map(t=>[t,t])], ["concerns", Object.entries(CONCERNS)]].forEach(([group,list]) => {
+    $(group).replaceChildren(...list.map(([key,label]) => {
+      const b = el("button", label, "chip");
+      b.type = "button";
+      b.setAttribute("aria-pressed", picked[group].has(key));
+      b.onclick = () => {
+        picked[group].has(key) ? picked[group].delete(key) : picked[group].add(key);
+        b.setAttribute("aria-pressed", picked[group].has(key));
+        save(); refresh();
+      };
+      return b;
+    }));
+  });
+}
+
+$("concernBtn").onclick = () => {
+  const text = $("concernText").value.trim();
+  if (!text) return;
+  const found = Object.keys(KEYWORDS).filter(k => KEYWORDS[k].some(w => text.includes(w)));
+  found.forEach(k => picked.concerns.add(k));
+  $("concernMsg").textContent = found.length
+    ? `${found.map(k=>CONCERNS[k]).join(", ")} 고민을 선택했어요.`
+    : "아직 알아듣지 못하는 표현이에요. 위 버튼에서 골라주세요.";
+  save(); renderChips(); refresh();
+};
+$("concernText").addEventListener("keydown", e => { if (e.key==="Enter" && !e.isComposing) $("concernBtn").click(); });
+$("analyzeBtn").onclick = analyze;
+$("sampleBtn").onclick = () => {
+  $("nameA").value = "A 크림";
+  $("textA").value = "정제수, 글리세린, 이소프로필미리스테이트, 시어버터, 세틸알코올, 스테아릭애씨드, 디메치콘, 향료, 리모넨, 페녹시에탄올";
+  $("nameB").value = "B 세럼";
+  $("textB").value = "정제수, 부틸렌글라이콜, 나이아신아마이드, 글리세린, 1,2-헥산다이올, 판테놀, 징크피씨에이, 소듐하이알루로네이트, 아데노신";
+  resetShades();
+  if (!Object.keys(criteria()).length) { picked.concerns.add("acne"); picked.concerns.add("pore"); save(); renderChips(); }
+  analyze();
+};
+$("clearBtn").onclick = () => {
+  ["nameA","textA","nameB","textB"].forEach(id => $(id).value="");
+  resetShades();
+  $("results").classList.add("hidden");
+  $("inputMsg").textContent = "";
+};
+renderChips();
+resetShades();
+</script>
+</body>
+</html>
